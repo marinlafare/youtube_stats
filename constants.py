@@ -22,6 +22,31 @@ load_dotenv(env_file_absolute_path, override=True)
 
 API_KEY = os.getenv("API_KEY")
 
+def get_channel_data(CHANNEL_ID, joblib_name:str):
+    data = get_channel_videos_df(CHANNEL_ID)
+    joblib.dump(data,f'sources/{joblib_name}.pkl')
+    return data
+def get_since_year_segment(since_year, data):
+    data = data.copy()
+    data['upload_date'] = data['upload_date'].dt.tz_localize(None)
+    year_rim = f'{since_year - 1}-12-31'
+    filtered_data = data[data.upload_date > pd.to_datetime(year_rim)]
+    return filtered_data
+
+def get_year_segment(year, data):
+    data = data.copy()
+    data['upload_date'] = data['upload_date'].dt.tz_localize(None)
+    if pd.api.types.is_datetime64tz_dtype(data['upload_date']):
+        data['upload_date'] = data['upload_date'].dt.tz_localize(None)
+
+    # Define the start and end dates for the specific year
+    start_date = pd.to_datetime(f'{year}-01-01')
+    end_date = pd.to_datetime(f'{year}-12-31')
+
+    # Filter the DataFrame to include only rows within the specified year
+    filtered_data = data[(data.upload_date >= start_date) & (data.upload_date <= end_date)]
+
+    return filtered_data
 
 def get_channel_videos_df(channel_id, API_KEY:str=API_KEY):
     """
